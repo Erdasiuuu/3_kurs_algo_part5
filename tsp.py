@@ -70,9 +70,38 @@ def _distance(first: tuple[int, int], second: tuple[int, int]) -> float:
     return math.hypot(x1 - x2, y1 - y2)
 
 
+def two_opt(route: list[int], points: Points) -> None:
+    """Сократить маршрут на месте, сохранив старт."""
+    n = len(route)
+    changed = True
+    while changed:
+        changed = False
+        for i in range(1, n - 1):
+            a, b = points[route[i - 1]], points[route[i]]
+            old = _distance(a, b)
+            best_j = i
+            best_gain = 1e-10
+
+            for j in range(i + 1, n):
+                c = points[route[j]]
+                gain = old - _distance(a, c)
+                if j + 1 < n:
+                    d = points[route[j + 1]]
+                    gain += _distance(c, d) - _distance(b, d)
+                if gain > best_gain:
+                    best_gain = gain
+                    best_j = j
+
+            if best_j > i:
+                route[i:best_j + 1] = reversed(route[i:best_j + 1])
+                changed = True
+
+
 def build_route(points: Points, start: int = 3753) -> list[int]:
-    """Построить открытый маршрут с выбором меньшего id при равных расстояниях."""
-    return nearest_neighbor(sorted(points), start, lambda a, b: _distance(points[a], points[b]))
+    """Построить маршрут ближайшего соседа и улучшить его методом 2-opt."""
+    route = nearest_neighbor(sorted(points), start, lambda a, b: _distance(points[a], points[b]))
+    two_opt(route, points)
+    return route
 
 
 def distances(route: Sequence[int], points: Points) -> list[float]:
